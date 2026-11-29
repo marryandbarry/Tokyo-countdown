@@ -1703,7 +1703,7 @@
     }
 
     /* =========================================================
-       TOKYO ANI HARİTASI (Leaflet + GPS Yakalama + Ziyaret Rengi)
+       TOKYO ANI HARİTASI (Anahtarsız OpenStreetMap + GPS + Rota)
        ========================================================= */
     let tokyoMap = null;
     let mapLayerGroup = null;
@@ -1723,8 +1723,8 @@
     function initTokyoMap() {
       if (tokyoMap) return;
       tokyoMap = L.map('tokyo-map', { zoomControl: false }).setView([35.6895, 139.6917], 11);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap',
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19
       }).addTo(tokyoMap);
 
