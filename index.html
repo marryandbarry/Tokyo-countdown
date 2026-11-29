@@ -11,9 +11,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Marry ♥ Barry" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <link id="dynamic-apple-icon" rel="apple-touch-icon" href="1.jpg" />
-  <link id="dynamic-favicon" rel="icon" type="image/png" href="1.jpg" />
-  <link id="dynamic-manifest" rel="manifest" href="" />
+  <link rel="apple-touch-icon" href="./1.jpg" />
+  <link rel="icon" type="image/jpeg" href="./1.jpg" />
+  <link rel="manifest" href="./manifest.json" />
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
 
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
@@ -566,9 +571,9 @@
     }
     .drag-handle {
       color: #f9a8d4;
-      font-size: 15px;
+      font-size: 16px;
       letter-spacing: -1px;
-      padding: 2px 6px;
+      padding: 4px 8px;
       cursor: grab;
       touch-action: none;
     }
@@ -577,7 +582,7 @@
       border: none;
       color: #fda4af;
       font-size: 13px;
-      padding: 2px 4px;
+      padding: 4px 6px;
       cursor: pointer;
     }
     .add-row {
@@ -867,7 +872,7 @@
       <div class="sync-status" id="sync-status">● Ortak liste senkronize • Sıralamak için ⋮⋮ sürükle</div>
       <ul class="todo-list" id="todo-list"></ul>
       <div class="add-row">
-        <input type="text" id="todo-input" placeholder="Yeni plan ekle..." onkeypress="if(event.key==='Enter')addTodo()">
+        <input type="text" id="todo-input" placeholder="Yeni plan ekle..." onkeydown="if(event.key==='Enter'){event.preventDefault();addTodo();}">
         <button onclick="addTodo()" id="add-btn">Ekle</button>
       </div>
     </div>
@@ -908,7 +913,7 @@
       </div>
       <ul class="todo-list" id="dice-list" style="max-height: 150px;"></ul>
       <div class="add-row">
-        <input type="text" id="dice-input" placeholder="Yeni aktivite ekle..." onkeypress="if(event.key==='Enter')addDiceOption()">
+        <input type="text" id="dice-input" placeholder="Yeni aktivite ekle..." onkeydown="if(event.key==='Enter'){event.preventDefault();addDiceOption();}">
         <button onclick="addDiceOption()" id="dice-add-btn">Ekle</button>
       </div>
     </div>
@@ -951,49 +956,13 @@
     const JSONBIN_ID = "6b05ff20ac6210605aa1c454";
     const JSONBIN_KEY = "$2a$10$TdiR7f6Dsf98mnzpBl9o3Ov44fVomZUrDxN6xaqYBMIZOzz9agw0m";
 
-    /* Tam Ekran PWA Manifest ve Düzgün Kare İkon Oluşturucu */
-    (function setupPWAAndSquareIcon() {
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      img.onload = () => {
-        const size = 512;
-        const c = document.createElement('canvas');
-        c.width = size;
-        c.height = size;
-        const ctx = c.getContext('2d');
-        const minSide = Math.min(img.width, img.height);
-        const sx = (img.width - minSide) / 2;
-        const sy = Math.max(0, (img.height - minSide) * 0.25);
-        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-
-        const iconDataUrl = c.toDataURL('image/png');
-        document.getElementById('dynamic-apple-icon').href = iconDataUrl;
-        document.getElementById('dynamic-favicon').href = iconDataUrl;
-
-        const manifestObj = {
-          name: "Marry & Barry — Tokyo Reunion",
-          short_name: "Marry ♥ Barry",
-          start_url: window.location.href,
-          scope: window.location.href,
-          display: "standalone",
-          orientation: "portrait",
-          background_color: "#160e26",
-          theme_color: "#160e26",
-          icons: [
-            { src: iconDataUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" }
-          ]
-        };
-        const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
-        document.getElementById('dynamic-manifest').href = URL.createObjectURL(blob);
-      };
-      img.src = "1.jpg";
-    })();
-
     const TARGET_UTC = Date.UTC(2026, 11, 19, 4, 35, 0);
     const START_UTC = Date.UTC(2026, 9, 1, 0, 0, 0);
     let currentLang = 'tr';
     let arrivedTriggered = false;
     let isDraggingTodo = false;
+    let isPushing = false;
+    let pendingPush = false;
 
     const i18n = {
       tr: {
@@ -1172,13 +1141,32 @@
       } catch (e) {}
     }
 
+    /* Tekilleştirme ve Benzersiz ID Yardımcısı */
+    function sanitizeTodos(list) {
+      if (!Array.isArray(list)) return [];
+      const seenTexts = new Set();
+      const cleaned = [];
+      for (const item of list) {
+        if (!item || typeof item.text !== 'string') continue;
+        const normalized = item.text.trim();
+        if (!normalized || seenTexts.has(normalized.toLowerCase())) continue;
+        seenTexts.add(normalized.toLowerCase());
+        cleaned.push({
+          id: item.id || ('t_' + Math.random().toString(36).slice(2, 10)),
+          text: normalized,
+          done: Boolean(item.done)
+        });
+      }
+      return cleaned;
+    }
+
     /* Bulut Veritabanı Durumu */
-    const defaultTodos = [
+    const defaultTodos = sanitizeTodos([
       { text: "Haneda T3 ilk sarılma 🤗", done: false },
       { text: "Photo booth'ta tatlı foto çekimi 📸", done: false },
       { text: "Nerima'da gece ramen & yürüyüş 🍜", done: false },
       { text: "Yeni yıl dileği & fotoğraf çekimi ✨", done: false }
-    ];
+    ]);
     const defaultDice = [
       "Birlikte film / anime izleme gecesi 🎬",
       "Photo booth'ta çılgın pozlar 📸",
@@ -1247,16 +1235,22 @@
     }
 
     async function syncFromCloud(showAlertOnNewPing = true) {
-      if (isDraggingTodo) return;
+      if (isDraggingTodo || isPushing || pendingPush) return;
       try {
         const res = await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_ID}/latest`, {
           headers: { 'X-Master-Key': JSONBIN_KEY }
         });
         const data = await res.json();
-        if (data && data.record && !isDraggingTodo) {
-          if (Array.isArray(data.record.todos)) todos = data.record.todos;
+        if (data && data.record && !isDraggingTodo && !isPushing && !pendingPush) {
+          if (Array.isArray(data.record.todos)) {
+            const rawLen = data.record.todos.length;
+            todos = sanitizeTodos(data.record.todos);
+            if (todos.length !== rawLen) {
+              pushToCloud();
+            }
+          }
           if (Array.isArray(data.record.diceOptions) && data.record.diceOptions.length > 0) {
-            diceOptions = data.record.diceOptions;
+            diceOptions = Array.from(new Set(data.record.diceOptions));
           }
           if (data.record.capsules) {
             capsules = { ...capsules, ...data.record.capsules };
@@ -1286,6 +1280,13 @@
     }
 
     async function pushToCloud() {
+      if (isPushing) {
+        pendingPush = true;
+        return true;
+      }
+      isPushing = true;
+      pendingPush = false;
+      todos = sanitizeTodos(todos);
       const st = document.getElementById('sync-status');
       if (st) st.textContent = i18n[currentLang].syncing;
       try {
@@ -1303,53 +1304,61 @@
       } catch (e) {
         if (st) st.textContent = "⚠️ Kayıt hatası";
         return false;
+      } finally {
+        isPushing = false;
+        if (pendingPush) {
+          pushToCloud();
+        }
       }
     }
 
-    /* Sürükle-Bırak Destekli Todo Listesi */
+    /* Sürükle-Bırak Destekli Todo Listesi (ID Tabanlı & Çakışma Korumalı) */
     function renderTodos() {
       const list = document.getElementById('todo-list');
       list.innerHTML = '';
       todos.forEach((item, i) => {
         const li = document.createElement('li');
         li.className = 'todo-item' + (item.done ? ' done' : '');
-        li.dataset.index = i;
+        li.dataset.id = item.id;
         li.innerHTML = `
           <span class="todo-text">${item.done ? '✅' : '⬜'} ${item.text}</span>
           <div class="todo-actions">
             <span class="drag-handle" title="Sırala">⋮⋮</span>
-            <button class="del-item" onclick="event.stopPropagation();delTodo(${i})">✕</button>
+            <button class="del-item" onclick="event.stopPropagation();delTodo('${item.id}')">✕</button>
           </div>
         `;
 
         const textSpan = li.querySelector('.todo-text');
         textSpan.onclick = () => {
           if (isDraggingTodo) return;
-          todos[i].done = !todos[i].done;
-          renderTodos();
-          pushToCloud();
+          const target = todos.find(t => t.id === item.id);
+          if (target) {
+            target.done = !target.done;
+            renderTodos();
+            pushToCloud();
+          }
         };
 
         const handle = li.querySelector('.drag-handle');
-        let pressTimer = null;
-
-        const startDrag = () => {
+        handle.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          if (isDraggingTodo) return;
           isDraggingTodo = true;
           li.classList.add('dragging');
-          let currentIdx = Number(li.dataset.index);
+          if (navigator.vibrate) navigator.vibrate(20);
 
           const onMove = (moveY) => {
             const items = Array.from(list.querySelectorAll('.todo-item'));
+            const currentIdx = items.indexOf(li);
             items.forEach((targetEl, targetIdx) => {
               if (targetEl === li) return;
               const rect = targetEl.getBoundingClientRect();
               const midY = rect.top + rect.height / 2;
               if (moveY < midY && currentIdx > targetIdx) {
                 list.insertBefore(li, targetEl);
-                currentIdx = targetIdx;
               } else if (moveY > midY && currentIdx < targetIdx) {
                 list.insertBefore(li, targetEl.nextSibling);
-                currentIdx = targetIdx;
               }
             });
           };
@@ -1359,40 +1368,37 @@
             document.removeEventListener('pointerup', endDrag);
             document.removeEventListener('pointercancel', endDrag);
             li.classList.remove('dragging');
-            const newOrder = Array.from(list.querySelectorAll('.todo-item')).map(el => todos[Number(el.dataset.index)]);
-            const changed = JSON.stringify(newOrder) !== JSON.stringify(todos);
-            todos = newOrder;
-            setTimeout(() => { isDraggingTodo = false; }, 100);
+
+            const orderedIds = Array.from(list.querySelectorAll('.todo-item')).map(el => el.dataset.id);
+            const oldIds = todos.map(t => t.id);
+            const changed = JSON.stringify(orderedIds) !== JSON.stringify(oldIds);
+
+            if (changed) {
+              const mapById = new Map(todos.map(t => [t.id, t]));
+              const reordered = [];
+              orderedIds.forEach(id => {
+                if (mapById.has(id)) {
+                  reordered.push(mapById.get(id));
+                  mapById.delete(id);
+                }
+              });
+              mapById.forEach(leftover => reordered.push(leftover));
+              todos = sanitizeTodos(reordered);
+            }
+
+            isDraggingTodo = false;
             renderTodos();
             if (changed) pushToCloud();
           };
 
-          const handlePointerMove = (e) => {
-            e.preventDefault();
-            onMove(e.clientY);
+          const handlePointerMove = (ev) => {
+            ev.preventDefault();
+            onMove(ev.clientY);
           };
 
           document.addEventListener('pointermove', handlePointerMove, { passive: false });
           document.addEventListener('pointerup', endDrag);
           document.addEventListener('pointercancel', endDrag);
-        };
-
-        handle.addEventListener('pointerdown', (e) => {
-          e.stopPropagation();
-          e.preventDefault();
-          startDrag();
-        });
-
-        li.addEventListener('pointerdown', (e) => {
-          if (e.target.closest('.del-item') || e.target.closest('.drag-handle')) return;
-          pressTimer = setTimeout(() => {
-            if (navigator.vibrate) navigator.vibrate(25);
-            startDrag();
-          }, 250);
-        });
-        li.addEventListener('pointerup', () => clearTimeout(pressTimer));
-        li.addEventListener('pointermove', (e) => {
-          if (!isDraggingTodo && Math.abs(e.movementY) > 6) clearTimeout(pressTimer);
         });
 
         list.appendChild(li);
@@ -1403,13 +1409,21 @@
       const inp = document.getElementById('todo-input');
       const val = inp.value.trim();
       if (!val) return;
-      todos.push({ text: val, done: false });
       inp.value = '';
+      if (todos.some(t => t.text.toLowerCase() === val.toLowerCase())) {
+        triggerToast(currentLang === 'tr' ? "Bu madde zaten listede var ❤️" : "Already in the list ❤️", 2200);
+        return;
+      }
+      todos.push({
+        id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        text: val,
+        done: false
+      });
       renderTodos();
       pushToCloud();
     }
-    function delTodo(i) {
-      todos.splice(i, 1);
+    function delTodo(id) {
+      todos = todos.filter(t => t.id !== id);
       renderTodos();
       pushToCloud();
     }
@@ -1417,7 +1431,8 @@
       renderTodos();
       syncFromCloud(false);
       document.getElementById('modal').classList.add('open');
-      pollTimer = setInterval(() => syncFromCloud(true), 5000);
+      clearInterval(pollTimer);
+      pollTimer = setInterval(() => syncFromCloud(true), 6000);
     }
     function closeModal() {
       document.getElementById('modal').classList.remove('open');
@@ -1590,8 +1605,9 @@
       const inp = document.getElementById('dice-input');
       const val = inp.value.trim();
       if (!val) return;
-      diceOptions.push(val);
       inp.value = '';
+      if (diceOptions.includes(val)) return;
+      diceOptions.push(val);
       renderDiceList();
       pushToCloud();
     }
