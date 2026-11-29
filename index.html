@@ -963,6 +963,7 @@
     let isDraggingTodo = false;
     let isPushing = false;
     let pendingPush = false;
+    let initialSyncDone = false;
 
     const i18n = {
       tr: {
@@ -1242,6 +1243,7 @@
         });
         const data = await res.json();
         if (data && data.record && !isDraggingTodo && !isPushing && !pendingPush) {
+          initialSyncDone = true;
           if (Array.isArray(data.record.todos)) {
             const rawLen = data.record.todos.length;
             todos = sanitizeTodos(data.record.todos);
@@ -1280,6 +1282,10 @@
     }
 
     async function pushToCloud() {
+      if (!initialSyncDone) {
+        await syncFromCloud(false);
+        initialSyncDone = true;
+      }
       if (isPushing) {
         pendingPush = true;
         return true;
