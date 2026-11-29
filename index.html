@@ -20,7 +20,11 @@
     }
   </script>
 
+  <!-- Leaflet Harita Kütüphanesi (Ücretsiz OpenStreetMap) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
   <style>
     @font-face {
       font-family: 'CustomFont';
@@ -214,8 +218,8 @@
       top: 56px;
       left: 14px;
       right: 14px;
-      z-index: 6;
-      background: rgba(24, 12, 42, 0.92);
+      z-index: 25;
+      background: rgba(24, 12, 42, 0.94);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       border: 1px solid rgba(244, 114, 182, 0.7);
@@ -661,6 +665,157 @@
       cursor: pointer;
     }
 
+    /* Tokyo Anı Haritası Özel Stilleri */
+    .map-card {
+      max-width: 440px;
+      padding: 14px;
+    }
+    .map-toolbar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .gps-btn {
+      flex: 1;
+      background: linear-gradient(90deg, var(--accent-2), var(--accent));
+      border: none;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 9px 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .fit-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 9px 11px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    #tokyo-map {
+      width: 100%;
+      height: 250px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      margin-bottom: 8px;
+      z-index: 1;
+      background: #1e1633;
+    }
+    .map-legend {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      color: #e2e8f0;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 6px 10px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+    .dot-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 700;
+    }
+    .dot-sample {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      display: inline-block;
+      border: 1.5px solid #fff;
+    }
+    .pin-prompt-box {
+      background: rgba(244, 114, 182, 0.16);
+      border: 1px solid rgba(244, 114, 182, 0.55);
+      border-radius: 12px;
+      padding: 9px;
+      margin-bottom: 8px;
+      display: none;
+    }
+    .pin-prompt-box.active {
+      display: block;
+    }
+    .pin-prompt-head {
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffe4f2;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .custom-map-pin {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 2.5px solid #ffffff;
+      color: #160e26;
+      font-size: 11px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.75);
+    }
+    .pin-visit-1 { background: #facc15; }
+    .pin-visit-2 { background: #4ade80; }
+    .pin-visit-3 { background: #f472b6; color: #ffffff; }
+
+    .places-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 135px;
+      overflow-y: auto;
+    }
+    .place-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .place-info {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex: 1;
+      overflow: hidden;
+    }
+    .place-badge {
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #160e26;
+      flex-shrink: 0;
+    }
+    .place-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 700;
+    }
+    .place-time {
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.65);
+      margin-right: 6px;
+      flex-shrink: 0;
+    }
+
     /* Fotoğraf Değiştirme Izgarası */
     .photo-grid {
       display: grid;
@@ -825,6 +980,7 @@
         <button class="lang-btn active" id="btn-tr" onclick="setLang('tr')">TR</button>
         <button class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
       </div>
+      <button class="icon-btn" onclick="openMapModal()" title="Tokyo Anı Haritası">🗺️</button>
       <button class="icon-btn" id="spotify-toggle-btn" onclick="toggleSpotifyDrawer()" title="Spotify Şarkımız">🎧</button>
       <button class="icon-btn" onclick="openPingModal()" title="Kalp Gönder">💌</button>
       <button class="icon-btn" onclick="openCapsuleModal()" title="Not Kapsülü">📝</button>
@@ -1033,6 +1189,43 @@
     </div>
   </div>
 
+  <!-- 7. Tokyo Anı Haritası Penceresi -->
+  <div class="modal-backdrop" id="map-modal" onclick="if(event.target===this)closeMapModal()">
+    <div class="modal-card map-card">
+      <div class="modal-head">
+        <h3 id="map-title">Tokyo Anı Haritamız 🗺️</h3>
+        <button class="close-btn" onclick="closeMapModal()">✕</button>
+      </div>
+      <div class="sync-status" id="map-sub">Konumu yakala veya haritaya dokun; ziyaret ettikçe renk değişir ✨</div>
+
+      <div class="map-toolbar">
+        <button class="gps-btn" id="gps-capture-btn" onclick="captureCurrentLocation()">📍 Konumu Yakala</button>
+        <button class="fit-btn" id="fit-route-btn" onclick="fitMapToRoute()">🎯 Rotayı Ortala</button>
+      </div>
+
+      <div id="tokyo-map"></div>
+
+      <div class="pin-prompt-box" id="pin-prompt-box">
+        <div class="pin-prompt-head">
+          <span id="pin-prompt-coords">📍 Yeni Nokta</span>
+          <button class="bubble-close" onclick="cancelPendingPin()">✕</button>
+        </div>
+        <div class="add-row">
+          <input type="text" id="pin-name-input" placeholder="Mekan adı (örn: Nerima Ramen)..." onkeydown="if(event.key==='Enter'){event.preventDefault();confirmPendingPin();}">
+          <button onclick="confirmPendingPin()" id="pin-confirm-btn">İşaretle</button>
+        </div>
+      </div>
+
+      <div class="map-legend">
+        <span class="dot-legend"><i class="dot-sample pin-visit-1"></i> <span id="leg-1">1. Ziyaret</span></span>
+        <span class="dot-legend"><i class="dot-sample pin-visit-2"></i> <span id="leg-2">2. Ziyaret</span></span>
+        <span class="dot-legend"><i class="dot-sample pin-visit-3"></i> <span id="leg-3">3+ Favori</span></span>
+      </div>
+
+      <ul class="places-list" id="places-list"></ul>
+    </div>
+  </div>
+
   <script>
     const JSONBIN_ID = "6b05ff20ac6210605aa1c454";
     const JSONBIN_KEY = "$2a$10$TdiR7f6Dsf98mnzpBl9o3Ov44fVomZUrDxN6xaqYBMIZOzz9agw0m";
@@ -1065,6 +1258,13 @@
         photosTitle: "Kolaj Fotoğrafları 🖼️", photosSub: "Değiştirmek istediğin fotoğrafa dokun (ikinizde de güncellenir)",
         spotifyTitle: "Ortak Spotify Şarkısı 🎧", spotifySub: "Spotify'dan şarkı veya çalma listesi linkini yapıştır (ikinizde de güncellenir)",
         save: "Kaydet",
+        mapTitle: "Tokyo Anı Haritamız 🗺️",
+        mapSub: "Konumu yakala veya haritaya dokun; ziyaret ettikçe renk değişir ✨",
+        gpsBtn: "📍 Konumu Yakala",
+        fitBtn: "🎯 Rotayı Ortala",
+        pinPlaceholder: "Mekan adı (örn: Nerima Ramen)...",
+        pinConfirm: "İşaretle",
+        leg1: "1. Ziyaret", leg2: "2. Ziyaret", leg3: "3+ Favori",
         moods: ["🌙 Uyku zamanı", "☀️ Güne başlıyor", "⚡ Gün ortası", "✨ Akşam keyfi"],
         loveNotes: [
           "T3 çıkış kapısında ilk sarılma için geri sayım başladı! ❤️",
@@ -1090,6 +1290,13 @@
         photosTitle: "Collage Photos 🖼️", photosSub: "Tap a photo to replace it live for both of you",
         spotifyTitle: "Shared Spotify Song 🎧", spotifySub: "Paste a Spotify track or playlist link (syncs for both)",
         save: "Save",
+        mapTitle: "Our Tokyo Memory Map 🗺️",
+        mapSub: "Capture GPS or tap the map; colors evolve as you revisit ✨",
+        gpsBtn: "📍 Capture GPS",
+        fitBtn: "🎯 Fit Route",
+        pinPlaceholder: "Place name (e.g. Nerima Ramen)...",
+        pinConfirm: "Pin It",
+        leg1: "1st Visit", leg2: "2nd Visit", leg3: "3+ Favorite",
         moods: ["🌙 Sleeping hours", "☀️ Morning vibe", "⚡ Daytime hustle", "✨ Evening chill"],
         loveNotes: [
           "Counting down to our first hug at Haneda T3! ❤️",
@@ -1133,6 +1340,15 @@
       document.getElementById('spotify-modal-title').textContent = t.spotifyTitle;
       document.getElementById('spotify-modal-sub').textContent = t.spotifySub;
       document.getElementById('spotify-save-btn').textContent = t.save;
+      document.getElementById('map-title').textContent = t.mapTitle;
+      document.getElementById('map-sub').textContent = t.mapSub;
+      document.getElementById('gps-capture-btn').textContent = t.gpsBtn;
+      document.getElementById('fit-route-btn').textContent = t.fitBtn;
+      document.getElementById('pin-name-input').placeholder = t.pinPlaceholder;
+      document.getElementById('pin-confirm-btn').textContent = t.pinConfirm;
+      document.getElementById('leg-1').textContent = t.leg1;
+      document.getElementById('leg-2').textContent = t.leg2;
+      document.getElementById('leg-3').textContent = t.leg3;
       update();
     }
 
@@ -1332,6 +1548,8 @@
       marry: localStorage.getItem('mb_hide_marry') || ""
     };
     let customPhotos = [null, null, null, null, null, null];
+    let mapPins = [];
+    let mapRoute = [];
     let seenPingTs = Number(localStorage.getItem('mb_seen_ping_ts') || '0');
     let pollTimer = null;
 
@@ -1411,6 +1629,14 @@
           if (typeof data.record.spotifyEmbedUrl === 'string' && data.record.spotifyEmbedUrl.includes('open.spotify.com/embed/')) {
             applySpotifyUrl(data.record.spotifyEmbedUrl);
           }
+          if (Array.isArray(data.record.mapPins)) {
+            mapPins = data.record.mapPins;
+          }
+          if (Array.isArray(data.record.mapRoute)) {
+            mapRoute = data.record.mapRoute;
+          }
+          if (tokyoMap) renderMapFeatures();
+
           if (data.record.lastPing && data.record.lastPing.ts) {
             lastPing = data.record.lastPing;
             updatePingInfo();
@@ -1451,7 +1677,16 @@
             'Content-Type': 'application/json',
             'X-Master-Key': JSONBIN_KEY
           },
-          body: JSON.stringify({ todos, diceOptions, lastPing, capsules, customPhotos, spotifyEmbedUrl })
+          body: JSON.stringify({
+            todos,
+            diceOptions,
+            lastPing,
+            capsules,
+            customPhotos,
+            spotifyEmbedUrl,
+            mapPins,
+            mapRoute
+          })
         });
         if (!res.ok) throw new Error("Limit");
         if (st) st.textContent = i18n[currentLang].syncOk;
@@ -1465,6 +1700,273 @@
           pushToCloud();
         }
       }
+    }
+
+    /* =========================================================
+       TOKYO ANI HARİTASI (Leaflet + GPS Yakalama + Ziyaret Rengi)
+       ========================================================= */
+    let tokyoMap = null;
+    let mapLayerGroup = null;
+    let pendingCoords = null;
+    let tempMarker = null;
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = (deg) => deg * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function initTokyoMap() {
+      if (tokyoMap) return;
+      tokyoMap = L.map('tokyo-map', { zoomControl: false }).setView([35.6895, 139.6917], 11);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap',
+        maxZoom: 19
+      }).addTo(tokyoMap);
+
+      mapLayerGroup = L.layerGroup().addTo(tokyoMap);
+
+      tokyoMap.on('click', (e) => {
+        preparePendingPin(e.latlng.lat, e.latlng.lng);
+      });
+    }
+
+    async function reverseGeocodeName(lat, lng) {
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=${currentLang}`);
+        const data = await res.json();
+        if (data) {
+          if (data.name && data.name.length > 1) return data.name;
+          if (data.address) {
+            return data.address.suburb || data.address.neighbourhood || data.address.road || data.address.city || "";
+          }
+        }
+      } catch (e) {}
+      return "";
+    }
+
+    async function preparePendingPin(lat, lng) {
+      pendingCoords = { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
+      if (tempMarker && tokyoMap) {
+        tokyoMap.removeLayer(tempMarker);
+      }
+      if (tokyoMap) {
+        tempMarker = L.circleMarker([lat, lng], {
+          radius: 8,
+          color: '#ffffff',
+          weight: 2,
+          fillColor: '#a78bfa',
+          fillOpacity: 0.9
+        }).addTo(tokyoMap);
+        tokyoMap.setView([lat, lng], Math.max(tokyoMap.getZoom(), 14));
+      }
+
+      const box = document.getElementById('pin-prompt-box');
+      const coordsLabel = document.getElementById('pin-prompt-coords');
+      const nameInput = document.getElementById('pin-name-input');
+      coordsLabel.textContent = `📍 ${pendingCoords.lat.toFixed(4)}, ${pendingCoords.lng.toFixed(4)}`;
+      nameInput.value = '';
+      box.classList.add('active');
+
+      const autoName = await reverseGeocodeName(lat, lng);
+      if (autoName && !nameInput.value) {
+        nameInput.value = autoName;
+      }
+      nameInput.focus();
+    }
+
+    function cancelPendingPin() {
+      pendingCoords = null;
+      if (tempMarker && tokyoMap) {
+        tokyoMap.removeLayer(tempMarker);
+        tempMarker = null;
+      }
+      document.getElementById('pin-prompt-box').classList.remove('active');
+    }
+
+    function captureCurrentLocation() {
+      if (!navigator.geolocation) {
+        triggerToast(currentLang === 'tr' ? "⚠️ Cihaz konum servisini desteklemiyor" : "⚠️ Geolocation not supported", 2800);
+        return;
+      }
+      const btn = document.getElementById('gps-capture-btn');
+      const origText = btn.textContent;
+      btn.textContent = currentLang === 'tr' ? "📡 Konum aranıyor..." : "📡 Locating...";
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          btn.textContent = origText;
+          await preparePendingPin(pos.coords.latitude, pos.coords.longitude);
+        },
+        () => {
+          btn.textContent = origText;
+          triggerToast(currentLang === 'tr'
+            ? "⚠️ Konum izni verilmedi; haritaya dokunarak da ekleyebilirsin"
+            : "⚠️ Location denied; tap on the map to add a pin", 3400);
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    }
+
+    async function confirmPendingPin() {
+      if (!pendingCoords) return;
+      const inp = document.getElementById('pin-name-input');
+      const rawName = inp.value.trim() || (currentLang === 'tr' ? "Tokyo Anısı ❤️" : "Tokyo Memory ❤️");
+      const nowStr = new Date().toLocaleDateString(currentLang === 'tr' ? 'tr-TR' : 'en-US', {
+        day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+      });
+
+      // 60 metre yarıçap içinde daha önce gidilmiş bir yer var mı kontrol et
+      let existingPin = null;
+      let minDist = Infinity;
+      for (const p of mapPins) {
+        const d = haversineMeters(pendingCoords.lat, pendingCoords.lng, p.lat, p.lng);
+        if (d <= 60 && d < minDist) {
+          minDist = d;
+          existingPin = p;
+        }
+      }
+
+      if (existingPin) {
+        existingPin.visits = (existingPin.visits || 1) + 1;
+        existingPin.lastTs = nowStr;
+        if (inp.value.trim()) existingPin.name = inp.value.trim();
+        mapRoute.push({ pinId: existingPin.id, lat: existingPin.lat, lng: existingPin.lng });
+        triggerToast(
+          currentLang === 'tr'
+            ? `💚 "${existingPin.name}" ${existingPin.visits}. kez ziyaret edildi!`
+            : `💚 Visited "${existingPin.name}" (${existingPin.visits}x)!`,
+          3000
+        );
+      } else {
+        const newPin = {
+          id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          name: rawName,
+          lat: pendingCoords.lat,
+          lng: pendingCoords.lng,
+          visits: 1,
+          lastTs: nowStr
+        };
+        mapPins.push(newPin);
+        mapRoute.push({ pinId: newPin.id, lat: newPin.lat, lng: newPin.lng });
+        triggerToast(
+          currentLang === 'tr' ? `🟡 "${rawName}" haritaya eklendi!` : `🟡 Pinned "${rawName}"!`,
+          2800
+        );
+      }
+
+      cancelPendingPin();
+      renderMapFeatures();
+      await pushToCloud();
+    }
+
+    async function deleteMapPin(pinId) {
+      mapPins = mapPins.filter(p => p.id !== pinId);
+      mapRoute = mapRoute.filter(r => r.pinId !== pinId);
+      renderMapFeatures();
+      await pushToCloud();
+    }
+
+    function fitMapToRoute() {
+      if (!tokyoMap) return;
+      if (mapPins.length === 0) {
+        tokyoMap.setView([35.6895, 139.6917], 11);
+        return;
+      }
+      if (mapPins.length === 1) {
+        tokyoMap.setView([mapPins[0].lat, mapPins[0].lng], 15);
+        return;
+      }
+      const bounds = L.latLngBounds(mapPins.map(p => [p.lat, p.lng]));
+      tokyoMap.fitBounds(bounds, { padding: [30, 30] });
+    }
+
+    function renderMapFeatures() {
+      const listEl = document.getElementById('places-list');
+      if (listEl) listEl.innerHTML = '';
+
+      if (mapLayerGroup) {
+        mapLayerGroup.clearLayers();
+
+        // Kronolojik rota çizgisi
+        if (mapRoute.length >= 2) {
+          const latlngs = mapRoute.map(r => [r.lat, r.lng]);
+          L.polyline(latlngs, {
+            color: '#f472b6',
+            weight: 4,
+            opacity: 0.9,
+            dashArray: '8, 6'
+          }).addTo(mapLayerGroup);
+        }
+
+        // Pinler (1: Sarı, 2: Yeşil, 3+: Pembe)
+        mapPins.forEach((pin) => {
+          const v = pin.visits || 1;
+          const cls = v >= 3 ? 'pin-visit-3' : (v === 2 ? 'pin-visit-2' : 'pin-visit-1');
+          const icon = L.divIcon({
+            className: '',
+            html: `<div class="custom-map-pin ${cls}">${v}</div>`,
+            iconSize: [24, 24],
+            iconAnchor: [12, 12]
+          });
+          const marker = L.marker([pin.lat, pin.lng], { icon }).addTo(mapLayerGroup);
+          marker.bindPopup(`<b>${pin.name}</b><br>${v}. ziyaret • ${pin.lastTs || ''}`);
+        });
+      }
+
+      if (!listEl) return;
+      if (mapPins.length === 0) {
+        const empty = document.createElement('li');
+        empty.className = 'place-item';
+        empty.style.justifyContent = 'center';
+        empty.style.opacity = '0.7';
+        empty.textContent = currentLang === 'tr'
+          ? "Henüz işaretli yer yok — Tokyo'da ilk pininizi atın! 🌸"
+          : "No pins yet — drop your first pin in Tokyo! 🌸";
+        listEl.appendChild(empty);
+        return;
+      }
+
+      mapPins.forEach((pin) => {
+        const v = pin.visits || 1;
+        const cls = v >= 3 ? 'pin-visit-3' : (v === 2 ? 'pin-visit-2' : 'pin-visit-1');
+        const li = document.createElement('li');
+        li.className = 'place-item';
+        li.innerHTML = `
+          <div class="place-info">
+            <span class="place-badge ${cls}">${v}x</span>
+            <span class="place-name">${pin.name}</span>
+          </div>
+          <span class="place-time">${pin.lastTs || ''}</span>
+          <button class="del-item" onclick="event.stopPropagation();deleteMapPin('${pin.id}')">✕</button>
+        `;
+        li.onclick = () => {
+          if (tokyoMap) tokyoMap.setView([pin.lat, pin.lng], 16);
+        };
+        listEl.appendChild(li);
+      });
+    }
+
+    async function openMapModal() {
+      document.getElementById('map-modal').classList.add('open');
+      initTokyoMap();
+      setTimeout(() => {
+        tokyoMap.invalidateSize();
+        renderMapFeatures();
+        fitMapToRoute();
+      }, 120);
+      await syncFromCloud(false);
+      renderMapFeatures();
+      fitMapToRoute();
+    }
+
+    function closeMapModal() {
+      cancelPendingPin();
+      document.getElementById('map-modal').classList.remove('open');
     }
 
     /* Sürükle-Bırak Destekli Todo Listesi */
