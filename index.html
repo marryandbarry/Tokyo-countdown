@@ -672,40 +672,48 @@
     }
     .map-toolbar {
       display: flex;
-      gap: 6px;
+      gap: 5px;
       margin-bottom: 8px;
+      flex-wrap: wrap;
     }
     .gps-btn {
       flex: 1;
+      min-width: 120px;
       background: linear-gradient(90deg, var(--accent-2), var(--accent));
       border: none;
       color: #fff;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 800;
-      padding: 9px 10px;
-      border-radius: 12px;
+      padding: 8px 9px;
+      border-radius: 11px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 4px;
     }
     .fit-btn {
       background: rgba(255, 255, 255, 0.12);
       border: 1px solid rgba(255, 255, 255, 0.28);
       color: #fff;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
-      padding: 9px 11px;
-      border-radius: 12px;
+      padding: 8px 9px;
+      border-radius: 11px;
       cursor: pointer;
+    }
+    .map-export-wrap {
+      background: #160e26;
+      border-radius: 14px;
+      padding: 4px;
+      margin-bottom: 8px;
     }
     #tokyo-map {
       width: 100%;
-      height: 250px;
-      border-radius: 14px;
+      height: 245px;
+      border-radius: 12px;
       border: 1px solid rgba(255, 255, 255, 0.35);
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       z-index: 1;
       background: #1e1633;
     }
@@ -718,7 +726,6 @@
       background: rgba(255, 255, 255, 0.06);
       padding: 6px 10px;
       border-radius: 10px;
-      margin-bottom: 8px;
     }
     .dot-legend {
       display: inline-flex;
@@ -784,7 +791,7 @@
       background: rgba(255, 255, 255, 0.07);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 10px;
-      padding: 7px 10px;
+      padding: 7px 9px;
       font-size: 12px;
       cursor: pointer;
     }
@@ -812,7 +819,15 @@
     .place-time {
       font-size: 10px;
       color: rgba(255, 255, 255, 0.65);
-      margin-right: 6px;
+      margin-right: 4px;
+      flex-shrink: 0;
+    }
+    .gmaps-link-btn {
+      background: transparent;
+      border: none;
+      font-size: 13px;
+      padding: 3px 5px;
+      cursor: pointer;
       flex-shrink: 0;
     }
 
@@ -1200,10 +1215,19 @@
 
       <div class="map-toolbar">
         <button class="gps-btn" id="gps-capture-btn" onclick="captureCurrentLocation()">📍 Konumu Yakala</button>
-        <button class="fit-btn" id="fit-route-btn" onclick="fitMapToRoute()">🎯 Rotayı Ortala</button>
+        <button class="fit-btn" id="fit-route-btn" onclick="fitMapToRoute()" title="Rotayı Ortala">🎯 Ortala</button>
+        <button class="fit-btn" onclick="downloadMapSnapshot()" title="Harita Görseli İndir">📸</button>
+        <button class="fit-btn" onclick="exportMapKML()" title="Google Maps (.kml) İndir">📥 KML</button>
       </div>
 
-      <div id="tokyo-map"></div>
+      <div class="map-export-wrap" id="map-export-area">
+        <div id="tokyo-map"></div>
+        <div class="map-legend">
+          <span class="dot-legend"><i class="dot-sample pin-visit-1"></i> <span id="leg-1">1. Ziyaret</span></span>
+          <span class="dot-legend"><i class="dot-sample pin-visit-2"></i> <span id="leg-2">2. Ziyaret</span></span>
+          <span class="dot-legend"><i class="dot-sample pin-visit-3"></i> <span id="leg-3">3+ Favori</span></span>
+        </div>
+      </div>
 
       <div class="pin-prompt-box" id="pin-prompt-box">
         <div class="pin-prompt-head">
@@ -1214,12 +1238,6 @@
           <input type="text" id="pin-name-input" placeholder="Mekan adı (örn: Nerima Ramen)..." onkeydown="if(event.key==='Enter'){event.preventDefault();confirmPendingPin();}">
           <button onclick="confirmPendingPin()" id="pin-confirm-btn">İşaretle</button>
         </div>
-      </div>
-
-      <div class="map-legend">
-        <span class="dot-legend"><i class="dot-sample pin-visit-1"></i> <span id="leg-1">1. Ziyaret</span></span>
-        <span class="dot-legend"><i class="dot-sample pin-visit-2"></i> <span id="leg-2">2. Ziyaret</span></span>
-        <span class="dot-legend"><i class="dot-sample pin-visit-3"></i> <span id="leg-3">3+ Favori</span></span>
       </div>
 
       <ul class="places-list" id="places-list"></ul>
@@ -1261,7 +1279,7 @@
         mapTitle: "Tokyo Anı Haritamız 🗺️",
         mapSub: "Konumu yakala veya haritaya dokun; ziyaret ettikçe renk değişir ✨",
         gpsBtn: "📍 Konumu Yakala",
-        fitBtn: "🎯 Rotayı Ortala",
+        fitBtn: "🎯 Ortala",
         pinPlaceholder: "Mekan adı (örn: Nerima Ramen)...",
         pinConfirm: "İşaretle",
         leg1: "1. Ziyaret", leg2: "2. Ziyaret", leg3: "3+ Favori",
@@ -1293,7 +1311,7 @@
         mapTitle: "Our Tokyo Memory Map 🗺️",
         mapSub: "Capture GPS or tap the map; colors evolve as you revisit ✨",
         gpsBtn: "📍 Capture GPS",
-        fitBtn: "🎯 Fit Route",
+        fitBtn: "🎯 Fit",
         pinPlaceholder: "Place name (e.g. Nerima Ramen)...",
         pinConfirm: "Pin It",
         leg1: "1st Visit", leg2: "2nd Visit", leg3: "3+ Favorite",
@@ -1703,7 +1721,7 @@
     }
 
     /* =========================================================
-       TOKYO ANI HARİTASI (Anahtarsız OpenStreetMap + GPS + Rota)
+       TOKYO ANI HARİTASI (OpenStreetMap + GPS + Görsel + KML)
        ========================================================= */
     let tokyoMap = null;
     let mapLayerGroup = null;
@@ -1722,10 +1740,11 @@
 
     function initTokyoMap() {
       if (tokyoMap) return;
-      tokyoMap = L.map('tokyo-map', { zoomControl: false }).setView([35.6895, 139.6917], 11);
+      tokyoMap = L.map('tokyo-map', { zoomControl: false, preferCanvas: true }).setView([35.6895, 139.6917], 11);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors',
-        maxZoom: 19
+        maxZoom: 19,
+        crossOrigin: true
       }).addTo(tokyoMap);
 
       mapLayerGroup = L.layerGroup().addTo(tokyoMap);
@@ -1871,6 +1890,86 @@
       await pushToCloud();
     }
 
+    function openInGoogleMaps(lat, lng) {
+      const url = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+      window.open(url, '_blank', 'noopener');
+    }
+
+    async function downloadMapSnapshot() {
+      if (mapPins.length > 0) fitMapToRoute();
+      triggerToast(currentLang === 'tr' ? "📸 Harita görseli hazırlanıyor..." : "📸 Capturing map...", 2200);
+      setTimeout(async () => {
+        try {
+          const area = document.getElementById('map-export-area');
+          const canvasImg = await html2canvas(area, {
+            useCORS: true,
+            allowTaint: false,
+            scale: 2,
+            backgroundColor: '#160e26'
+          });
+          const link = document.createElement('a');
+          link.download = 'Marry-Barry-Tokyo-Memory-Map.png';
+          link.href = canvasImg.toDataURL('image/png');
+          link.click();
+          triggerToast(currentLang === 'tr' ? "📸 Harita görseli indirildi!" : "📸 Map image saved!", 2600);
+        } catch (e) {
+          triggerToast(currentLang === 'tr' ? "⚠️ Harita görüntüsü alınamadı" : "⚠️ Could not capture map", 2600);
+        }
+      }, 450);
+    }
+
+    function escapeXml(str) {
+      return String(str || '').replace(/[<>&'"]/g, (c) => ({
+        '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;'
+      }[c]));
+    }
+
+    function exportMapKML() {
+      if (mapPins.length === 0) {
+        triggerToast(currentLang === 'tr' ? "⚠️ Önce haritaya en az 1 nokta ekleyin" : "⚠️ Add at least 1 pin first", 2600);
+        return;
+      }
+      const placemarks = mapPins.map((p) => `
+    <Placemark>
+      <name>${escapeXml(p.name)} (${p.visits || 1}x)</name>
+      <description>${escapeXml((p.visits || 1) + '. ziyaret • ' + (p.lastTs || ''))}</description>
+      <Point>
+        <coordinates>${p.lng},${p.lat},0</coordinates>
+      </Point>
+    </Placemark>`).join('');
+
+      let routePlacemark = '';
+      if (mapRoute.length >= 2) {
+        const coordsStr = mapRoute.map(r => `${r.lng},${r.lat},0`).join(' ');
+        routePlacemark = `
+    <Placemark>
+      <name>Marry &amp; Barry Tokyo Rotası</name>
+      <LineString>
+        <tessellate>1</tessellate>
+        <coordinates>${coordsStr}</coordinates>
+      </LineString>
+    </Placemark>`;
+      }
+
+      const kmlContent = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Marry &amp; Barry Tokyo Anı Haritası</name>${placemarks}${routePlacemark}
+  </Document>
+</kml>`;
+
+      const blob = new Blob([kmlContent], { type: 'application/vnd.google-earth.kml+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'Marry-Barry-Tokyo-Map.kml';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      triggerToast(currentLang === 'tr'
+        ? "📥 KML indirildi! Google My Maps'e içe aktarabilirsin"
+        : "📥 KML downloaded! Import into Google My Maps", 3400);
+    }
+
     function fitMapToRoute() {
       if (!tokyoMap) return;
       if (mapPins.length === 0) {
@@ -1942,7 +2041,8 @@
             <span class="place-name">${pin.name}</span>
           </div>
           <span class="place-time">${pin.lastTs || ''}</span>
-          <button class="del-item" onclick="event.stopPropagation();deleteMapPin('${pin.id}')">✕</button>
+          <button class="gmaps-link-btn" title="Google Maps'te Aç" onclick="event.stopPropagation();openInGoogleMaps(${pin.lat}, ${pin.lng})">🧭</button>
+          <button class="del-item" title="Sil" onclick="event.stopPropagation();deleteMapPin('${pin.id}')">✕</button>
         `;
         li.onclick = () => {
           if (tokyoMap) tokyoMap.setView([pin.lat, pin.lng], 16);
