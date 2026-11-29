@@ -155,6 +155,58 @@
       border-radius: 999px;
       cursor: pointer;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .icon-btn.spotify-active {
+      background: rgba(29, 185, 84, 0.38);
+      border-color: rgba(29, 185, 84, 0.85);
+    }
+
+    /* Entegre Spotify Mini Oynatıcı Çekmecesi */
+    .spotify-drawer {
+      position: absolute;
+      top: 52px;
+      left: 12px;
+      right: 12px;
+      z-index: 5;
+      background: rgba(15, 10, 28, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(29, 185, 84, 0.55);
+      border-radius: 16px;
+      padding: 6px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.78);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .spotify-drawer.hidden-player {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-12px) scale(0.97);
+    }
+    .spotify-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .spotify-row iframe {
+      flex: 1;
+      height: 80px;
+      border: none;
+      border-radius: 12px;
+      display: block;
+    }
+    .spotify-edit-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      width: 30px;
+      height: 80px;
+      border-radius: 10px;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .love-toast {
@@ -773,12 +825,26 @@
         <button class="lang-btn active" id="btn-tr" onclick="setLang('tr')">TR</button>
         <button class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
       </div>
+      <button class="icon-btn" id="spotify-toggle-btn" onclick="toggleSpotifyDrawer()" title="Spotify Şarkımız">🎧</button>
       <button class="icon-btn" onclick="openPingModal()" title="Kalp Gönder">💌</button>
       <button class="icon-btn" onclick="openCapsuleModal()" title="Not Kapsülü">📝</button>
       <button class="icon-btn" onclick="openPhotosModal()" title="Fotoğrafları Değiştir">🖼️</button>
       <button class="icon-btn" onclick="openDiceModal()" title="Aktivite Zarı">🎲</button>
       <button class="icon-btn" onclick="downloadPoster()" title="Görsel İndir">📸</button>
       <button class="icon-btn" onclick="burstConfetti()" title="Sakura">🌸</button>
+    </div>
+
+    <!-- Entegre Spotify Mini Oynatıcı -->
+    <div class="spotify-drawer hidden-player" id="spotify-drawer">
+      <div class="spotify-row">
+        <iframe
+          id="spotify-iframe"
+          src="https://open.spotify.com/embed/track/0oPxoF9HNMC2cWbCZ9SxPs?utm_source=generator&theme=0"
+          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+          loading="lazy">
+        </iframe>
+        <button class="spotify-edit-btn" onclick="openSpotifyModal()" title="Şarkıyı Değiştir">⚙️</button>
+      </div>
     </div>
 
     <div class="love-toast" id="love-toast"></div>
@@ -952,9 +1018,25 @@
     </div>
   </div>
 
+  <!-- 6. Ortak Spotify Şarkısı Değiştirme Penceresi -->
+  <div class="modal-backdrop" id="spotify-modal" onclick="if(event.target===this)closeSpotifyModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="spotify-modal-title">Ortak Spotify Şarkısı 🎧</h3>
+        <button class="close-btn" onclick="closeSpotifyModal()">✕</button>
+      </div>
+      <div class="sync-status" id="spotify-modal-sub">Spotify'dan şarkı veya çalma listesi linkini yapıştır (ikinizde de güncellenir)</div>
+      <div class="add-row">
+        <input type="text" id="spotify-url-input" placeholder="https://open.spotify.com/track/..." onkeydown="if(event.key==='Enter'){event.preventDefault();saveSpotifyTrack();}">
+        <button onclick="saveSpotifyTrack()" id="spotify-save-btn">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const JSONBIN_ID = "6b05ff20ac6210605aa1c454";
     const JSONBIN_KEY = "$2a$10$TdiR7f6Dsf98mnzpBl9o3Ov44fVomZUrDxN6xaqYBMIZOzz9agw0m";
+    const DEFAULT_SPOTIFY_EMBED = "https://open.spotify.com/embed/track/0oPxoF9HNMC2cWbCZ9SxPs?utm_source=generator&theme=0";
 
     const TARGET_UTC = Date.UTC(2026, 11, 19, 4, 35, 0);
     const START_UTC = Date.UTC(2026, 9, 1, 0, 0, 0);
@@ -981,6 +1063,8 @@
         capsuleTitle: "Ortak Not Kapsülü 📝", capsuleSub: "Günün notunu bırak, ikinizde de görünsün ❤️",
         saveCapsule: "Notları Kaydet & Senkronize Et ✨",
         photosTitle: "Kolaj Fotoğrafları 🖼️", photosSub: "Değiştirmek istediğin fotoğrafa dokun (ikinizde de güncellenir)",
+        spotifyTitle: "Ortak Spotify Şarkısı 🎧", spotifySub: "Spotify'dan şarkı veya çalma listesi linkini yapıştır (ikinizde de güncellenir)",
+        save: "Kaydet",
         moods: ["🌙 Uyku zamanı", "☀️ Güne başlıyor", "⚡ Gün ortası", "✨ Akşam keyfi"],
         loveNotes: [
           "T3 çıkış kapısında ilk sarılma için geri sayım başladı! ❤️",
@@ -1004,6 +1088,8 @@
         capsuleTitle: "Couple Note Capsule 📝", capsuleSub: "Leave a daily note visible to both of you ❤️",
         saveCapsule: "Save & Sync Notes ✨",
         photosTitle: "Collage Photos 🖼️", photosSub: "Tap a photo to replace it live for both of you",
+        spotifyTitle: "Shared Spotify Song 🎧", spotifySub: "Paste a Spotify track or playlist link (syncs for both)",
+        save: "Save",
         moods: ["🌙 Sleeping hours", "☀️ Morning vibe", "⚡ Daytime hustle", "✨ Evening chill"],
         loveNotes: [
           "Counting down to our first hug at Haneda T3! ❤️",
@@ -1044,6 +1130,9 @@
       document.getElementById('save-capsule-btn').textContent = t.saveCapsule;
       document.getElementById('photos-title').textContent = t.photosTitle;
       document.getElementById('photos-sub').textContent = t.photosSub;
+      document.getElementById('spotify-modal-title').textContent = t.spotifyTitle;
+      document.getElementById('spotify-modal-sub').textContent = t.spotifySub;
+      document.getElementById('spotify-save-btn').textContent = t.save;
       update();
     }
 
@@ -1112,6 +1201,63 @@
       const notes = i18n[currentLang].loveNotes;
       triggerToast(notes[noteIdx % notes.length]);
       noteIdx++;
+    }
+
+    /* Spotify Entegre Oynatıcı Kontrolleri */
+    let spotifyEmbedUrl = DEFAULT_SPOTIFY_EMBED;
+
+    function parseSpotifyToEmbed(rawInput) {
+      if (!rawInput) return null;
+      const clean = rawInput.trim();
+      const match = clean.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist|episode)\/([a-zA-Z0-9]+)/);
+      if (match) {
+        return `https://open.spotify.com/embed/${match[1]}/${match[2]}?utm_source=generator&theme=0`;
+      }
+      const uriMatch = clean.match(/spotify:(track|album|playlist|episode):([a-zA-Z0-9]+)/);
+      if (uriMatch) {
+        return `https://open.spotify.com/embed/${uriMatch[1]}/${uriMatch[2]}?utm_source=generator&theme=0`;
+      }
+      return null;
+    }
+
+    function applySpotifyUrl(embedUrl) {
+      if (!embedUrl) return;
+      spotifyEmbedUrl = embedUrl;
+      const iframe = document.getElementById('spotify-iframe');
+      if (iframe && iframe.src !== embedUrl) {
+        iframe.src = embedUrl;
+      }
+    }
+
+    function toggleSpotifyDrawer() {
+      const drawer = document.getElementById('spotify-drawer');
+      const btn = document.getElementById('spotify-toggle-btn');
+      const isHidden = drawer.classList.toggle('hidden-player');
+      btn.classList.toggle('spotify-active', !isHidden);
+    }
+
+    function openSpotifyModal() {
+      document.getElementById('spotify-url-input').value = '';
+      document.getElementById('spotify-modal').classList.add('open');
+    }
+    function closeSpotifyModal() {
+      document.getElementById('spotify-modal').classList.remove('open');
+    }
+
+    async function saveSpotifyTrack() {
+      const raw = document.getElementById('spotify-url-input').value;
+      const embed = parseSpotifyToEmbed(raw);
+      if (!embed) {
+        triggerToast(currentLang === 'tr' ? "⚠️ Geçerli bir Spotify linki yapıştır" : "⚠️ Paste a valid Spotify link", 2600);
+        return;
+      }
+      applySpotifyUrl(embed);
+      closeSpotifyModal();
+      const drawer = document.getElementById('spotify-drawer');
+      drawer.classList.remove('hidden-player');
+      document.getElementById('spotify-toggle-btn').classList.add('spotify-active');
+      triggerToast(currentLang === 'tr' ? "🎧 Ortak şarkı güncellendi!" : "🎧 Shared song updated!", 2600);
+      await pushToCloud();
     }
 
     /* Hava Durumu */
@@ -1262,6 +1408,9 @@
             customPhotos = data.record.customPhotos;
             applyPhotosToCollage();
           }
+          if (typeof data.record.spotifyEmbedUrl === 'string' && data.record.spotifyEmbedUrl.includes('open.spotify.com/embed/')) {
+            applySpotifyUrl(data.record.spotifyEmbedUrl);
+          }
           if (data.record.lastPing && data.record.lastPing.ts) {
             lastPing = data.record.lastPing;
             updatePingInfo();
@@ -1302,7 +1451,7 @@
             'Content-Type': 'application/json',
             'X-Master-Key': JSONBIN_KEY
           },
-          body: JSON.stringify({ todos, diceOptions, lastPing, capsules, customPhotos })
+          body: JSON.stringify({ todos, diceOptions, lastPing, capsules, customPhotos, spotifyEmbedUrl })
         });
         if (!res.ok) throw new Error("Limit");
         if (st) st.textContent = i18n[currentLang].syncOk;
@@ -1318,11 +1467,11 @@
       }
     }
 
-    /* Sürükle-Bırak Destekli Todo Listesi (ID Tabanlı & Çakışma Korumalı) */
+    /* Sürükle-Bırak Destekli Todo Listesi */
     function renderTodos() {
       const list = document.getElementById('todo-list');
       list.innerHTML = '';
-      todos.forEach((item, i) => {
+      todos.forEach((item) => {
         const li = document.createElement('li');
         li.className = 'todo-item' + (item.done ? ' done' : '');
         li.dataset.id = item.id;
